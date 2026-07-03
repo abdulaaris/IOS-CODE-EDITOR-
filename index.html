@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iOS Code Studio</title>
+
+    <!-- CodeMirror CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-palenight.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 100%);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+   .topbar {
+            background: rgba(28, 28, 30, 0.72);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            height: 52px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+   .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 16px;
+            letter-spacing: -0.3px;
+        }
+
+   .brand-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+        }
+
+   .actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        /* iOS Liquid Glass Button */
+   .ios-btn {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 16px;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow:
+                0 1px 3px rgba(0, 0, 0, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+   .ios-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+   .ios-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+            box-shadow:
+                0 4px 12px rgba(0, 0, 0, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+   .ios-btn:hover::before {
+            opacity: 1;
+        }
+
+   .ios-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* iOS Run Button - Blue */
+   .ios-btn.run {
+            background: linear-gradient(135deg, #007AFF 0%, #0051D5 100%);
+            border: none;
+            color: #fff;
+            box-shadow:
+                0 2px 8px rgba(0, 122, 255, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+   .ios-btn.run:hover {
+            box-shadow:
+                0 4px 16px rgba(0, 122, 255, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transform: translateY(-1px) scale(1.02);
+        }
+
+   .ios-btn i {
+            position: relative;
+            z-index: 1;
+        }
+
+   .editor-wrap {
+            position: fixed;
+            top: 52px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #292d3e;
+        }
+
+   .CodeMirror {
+            height: 100%!important;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #292d3e!important;
+            padding: 8px 0;
+        }
+
+   .CodeMirror-gutters {
+            background: #25293a!important;
+            border-right: 0.5px solid rgba(255, 255, 255, 0.05)!important;
+        }
+
+   .CodeMirror-linenumber {
+            color: #676e95!important;
+            padding: 0 12px 0 4px;
+        }
+
+   .CodeMirror-cursor {
+            border-left: 2px solid #82aaff!important;
+        }
+
+   .CodeMirror-selected {
+            background: rgba(130, 170, 255, 0.25)!important;
+        }
+
+   .CodeMirror-activeline-background {
+            background: rgba(255, 255, 255, 0.03)!important;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* VS Code Style Search Box */
+   .search-container {
+            position: fixed;
+            top: 60px;
+            right: 12px;
+            background: rgba(37, 37, 38, 0.95);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            padding: 8px;
+            border-radius: 8px;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            display: none;
+            z-index: 1001;
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            animation: iosSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes iosSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+   .search-box {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+   .search-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+   .search-input {
+            background: rgba(60, 60, 67, 0.6);
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 6px 10px 6px 32px;
+            border-radius: 6px;
+            outline: none;
+            width: 240px;
+            font-size: 13px;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: all 0.2s;
+        }
+
+   .search-input:focus {
+            background: rgba(60, 60, 67, 0.8);
+            border-color: #007AFF;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+        }
+
+   .search-icon {
+            position: absolute;
+            left: 10px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+   .search-count {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            padding: 0 8px;
+            min-width: 60px;
+            text-align: center;
+        }
+
+   .search-nav-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 11px;
+        }
+
+   .search-nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+   .search-nav-btn:active {
+            transform: scale(0.9);
+        }
+
+   .search-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+   .search-close {
+            margin-left: 4px;
+        }
+
+        /* iOS Toast */
+   .ios-toast {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(28, 28, 30, 0.85);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 500;
+            z-index: 9999;
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: iosToastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            letter-spacing: -0.2px;
+        }
+
+        @keyframes iosToastIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 20px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+        }
+
+        /* Tooltip iOS Style */
+   .ios-btn::after {
+            content: attr(data-tip);
+            position: absolute;
+            top: 48px;
+            background: rgba(28, 28, 30, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+   .ios-btn:hover::after {
+            opacity: 1;
+            top: 46px;
+        }
+
+        @media (max-width: 600px) {
+     .brand span { display: none; }
+     .ios-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 15px;
+            }
+     .search-input {
+                width: 180px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fas fa-code"></i>
+            </div>
+            <span>Studio</span>
+        </div>
+        <div class="actions">
+            <button class="ios-btn run" id="btnRun" data-tip="Run">
+                <i class="fas fa-play"></i>
+            </button>
+            <button class="ios-btn" id="btnOpen" data-tip="Open">
+                <i class="fas fa-folder-open"></i>
+            </button>
+            <button class="ios-btn" id="btnSave" data-tip="Save">
+                <i class="fas fa-download"></i>
+            </button>
+            <button class="ios-btn" id="btnSelect" data-tip="Select All">
+                <i class="fas fa-text-width"></i>
+            </button>
+            <button class="ios-btn" id="btnCopy" data-tip="Copy">
+                <i class="fas fa-copy"></i>
+            </button>
+            <button class="ios-btn" id="btnPaste" data-tip="Paste">
+                <i class="fas fa-paste"></i>
+            </button>
+            <button class="ios-btn" id="btnClear" data-tip="Clear">
+                <i class="fas fa-trash"></i>
+            </button>
+            <button class="ios-btn" id="btnSearch" data-tip="Search">
+                <i class="fas fa-magnifying-glass"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="search-container" id="searchContainer">
+        <div class="search-box">
+            <div class="search-input-wrapper">
+                <i class="fas fa-magnifying-glass search-icon"></i>
+                <input type="text" class="search-input" id="searchInput" placeholder="Find">
+            </div>
+            <div class="search-count" id="searchCount">0/0</div>
+            <button class="search-nav-btn" id="prevBtn" disabled>
+                <i class="fas fa-chevron-up"></i>
+            </button>
+            <button class="search-nav-btn" id="nextBtn" disabled>
+                <i class="fas fa-chevron-down"></i>
+            </button>
+            <button class="search-nav-btn search-close" id="closeSearch">
+                <i class="fas fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="editor-wrap">
+        <textarea id="editor"><!DOCTYPE html>
+<html>
+<head>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            overflow: hidden;
+        }
+
+     .ios-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 80px 100px;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            animation: iosFloat 8s ease-in-out infinite;
+        }
+
+        @keyframes iosFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(2deg); }
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 5em;
+            font-weight: 700;
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, #fff 0%, #a8b5ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.3em;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <div class="ios-card">
+        <h1>iOS Glass</h1>
+        <p>Liquid Design System</p>
+    </div>
+
+    <script>
+        // VS Code Search Working!
+        console.log("iOS Style Editor 🚀");
+
+        const features = {
+            glassEffect: true,
+            searchCount: true,
+            animations: "smooth"
+        };
+    </script>
+</body>
+</html></textarea>
+    </div>
+
+    <input type="file" id="fileInput" accept=".html,.css,.js,.txt">
+
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+
+    <script>
+        window.addEventListener('load', function() {
+            const editor = CodeMirror.fromTextArea(document.getElementById('editor'), {
+                mode: 'htmlmixed',
+                theme: 'material-palenight',
+                lineNumbers: true,
+                autoCloseTags: true,
+                autoCloseBrackets: true,
+                matchBrackets: true,
+                indentUnit: 4,
+                tabSize: 4,
+                lineWrapping: true,
+                styleActiveLine: true
+            });
+
+            let searchCursor = null;
+            let matches = [];
+            let currentMatch = -1;
+
+            function showToast(msg, icon = '✨') {
+                const t = document.createElement('div');
+                t.className = 'ios-toast';
+                t.textContent = `${icon} ${msg}`;
+                document.body.appendChild(t);
+                setTimeout(() => t.remove(), 2000);
+            }
+
+            function updateSearchCount() {
+                const countEl = document.getElementById('searchCount');
+                const prevBtn = document.getElementById('prevBtn');
+                const nextBtn = document.getElementById('nextBtn');
+
+                if (matches.length === 0) {
+                    countEl.textContent = '0/0';
+                    prevBtn.disabled = true;
+                    nextBtn.disabled = true;
+                } else {
+                    countEl.textContent = `${currentMatch + 1}/${matches.length}`;
+                    prevBtn.disabled = matches.length <= 1;
+                    nextBtn.disabled = matches.length <= 1;
+                }
+            }
+
+            function findAll(query) {
+                matches = [];
+                currentMatch = -1;
+
+                if (!query) {
+                    updateSearchCount();
+                    return;
+                }
+
+                searchCursor = editor.getSearchCursor(query, {line: 0, ch: 0});
+                while (searchCursor.findNext()) {
+                    matches.push({
+                        from: searchCursor.from(),
+                        to: searchCursor.to()
+                    });
+                }
+
+                if (matches.length > 0) {
+                    currentMatch = 0;
+                    editor.setSelection(matches[0].from, matches[0].to);
+                    editor.scrollIntoView(matches[0].from);
+                }
+
+                updateSearchCount();
+            }
+
+            // Button Functions
+            document.getElementById('btnRun').onclick = function() {
+                const win = window.open('', '_blank');
+                win.document.open();
+                win.document.write(editor.getValue());
+                win.document.close();
+                showToast('Preview Opened', '🚀');
+            };
+
+            document.getElementById('btnOpen').onclick = () => document.getElementById('fileInput').click();
+
+            document.getElementById('fileInput').onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        editor.setValue(ev.target.result);
+                        showToast('File Loaded', '📂');
+                    };
+                    reader.readAsText(file);
+                }
+            };
+
+            document.getElementById('btnSave').onclick = function() {
+                const blob = new Blob([editor.getValue()], { type: 'text/html' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'index.html';
+                a.click();
+                showToast('Saved', '💾');
+            };
+
+            document.getElementById('btnSelect').onclick = function() {
+                editor.execCommand('selectAll');
+                editor.focus();
+                showToast('Selected All', '✓');
+            };
+
+            document.getElementById('btnCopy').onclick = async function() {
+                try {
+                    await navigator.clipboard.writeText(editor.getValue());
+                    showToast('Copied', '📋');
+                } catch {
+                    showToast('Copy Failed', '❌');
+                }
+            };
+
+            document.getElementById('btnPaste').onclick = async function() {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    editor.replaceSelection(text);
+                    showToast('Pasted', '📄');
+                } catch {
+                    showToast('Allow Clipboard', '⚠️');
+                }
+            };
+
+            document.getElementById('btnClear').onclick = function() {
+                if (confirm('Clear all code?')) {
+                    editor.setValue('');
+                    showToast('Cleared', '🗑️');
+                }
+            };
+
+            // Search Functions
+            document.getElementById('btnSearch').onclick = function() {
+                const container = document.getElementById('searchContainer');
+                container.style.display = container.style.display === 'block'? 'none' : 'block';
+                if (container.style.display === 'block') {
+                    document.getElementById('searchInput').focus();
+                }
+            };
+
+            document.getElementById('closeSearch').onclick = function() {
+                document.getElementById('searchContainer').style.display = 'none';
+                matches = [];
+                currentMatch = -1;
+            };
+
+            document.getElementById('searchInput').oninput = function() {
+                findAll(this.value);
+            };
+
+            document.getElementById('searchInput').onkeydown = function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('nextBtn').click();
+                }
+                if (e.key === 'Escape') {
+                    document.getElementById('searchContainer').style.display = 'none';
+                }
+            };
+
+            document.getElementById('prevBtn').onclick = function() {
+                if (matches.length === 0) return;
+                currentMatch = currentMatch <= 0? matches.length - 1 : currentMatch - 1;
+                editor.setSelection(matches[currentMatch].from, matches[currentMatch].to);
+                editor.scrollIntoView(matches[currentMatch].from);
+                updateSearchCount();
+            };
+
+            document.getElementById('nextBtn').onclick = function() {
+                if (matches.length === 0) return;
+                currentMatch = currentMatch >= matches.length - 1? 0 : currentMatch + 1;
+                editor.setSelection(matches[currentMatch].from, matches[currentMatch].to);
+                editor.scrollIntoView(matches[currentMatch].from);
+                updateSearchCount();
+            };
+
+            // Auto save
+            editor.on('change', () => {
+                localStorage.setItem('iosCode', editor.getValue());
+            });
+
+            const saved = localStorage.getItem('iosCode');
+            if (saved) editor.setValue(saved);
+
+            showToast('iOS Editor Ready', '🎉');
+        });
+    </script>
+</body>
+</html>
